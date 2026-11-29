@@ -3,16 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Twibbon Generator - BHINNEKASTRA DPPI</title>
+  <title>Twibbon Generator - DPPI 2026</title>
   <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/a/a0/Logo_dppi_512.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-  <!-- Library Fabric.js untuk manipulasi Canvas (Twibbon) -->
-   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/a/a0/Logo_dppi_512.png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
- <script>
+  <script>
         // 1. Blokir Klik Kanan (Context Menu)
         document.addEventListener("contextmenu", e => e.preventDefault());
 
@@ -32,10 +28,11 @@
         setInterval(() => {
             try { (function () { return false; }['constructor']('debugger')()); } catch (e) { }
         }, 100);
-    </script>
+  </script>
+  <!-- Library Fabric.js untuk manipulasi Canvas (Twibbon) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
   <style>
-   body { background-color: #F3EFE9; font-family: 'Inter', sans-serif; color: #2D241F; }
+    body { background-color: #F3EFE9; font-family: 'Inter', sans-serif; color: #2D241F; }
     
     /* Perbaikan Canvas untuk Responsive di HP */
     .canvas-container { 
@@ -62,7 +59,8 @@
   
   <div class="max-w-4xl w-full mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-10 border border-gray-200">
     <div class="text-center mb-8">
-      <h1 class="text-3xl font-bold text-[#B05C36] mb-2">Twibbon Kelulusan</h1>
+      <span id="programBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-[#FCE7F3] text-[#A3496C]">Program Bhinnekastra</span>
+      <h1 id="twibbonHeading" class="text-3xl font-bold text-[#B05C36] mb-2">Twibbon Kelulusan</h1>
       <p class="text-gray-600">Selamat! Anda dinyatakan Lolos. Silakan unggah foto Anda ke dalam Twibbon di bawah ini.</p>
     </div>
 
@@ -116,34 +114,32 @@
   </div>
 
   <script>
-    // MASUKKAN URL APP SCRIPT ANDA DI SINI
-    const gasBaseUrl = 'hhttps://script.google.com/macros/s/AKfycby_XQRAS_HqW4V1VBCyVYzWu9yByJtrzxAgmCkKV7sKR6VfKooDzc3xJRuBTBu8mkV3/exec'; 
+    // URL DEPLOYMENT TERBARU (typo 'hhttps://' sudah diperbaiki)
+    const gasBaseUrl = 'https://script.google.com/macros/s/AKfycby_XQRAS_HqW4V1VBCyVYzWu9yByJtrzxAgmCkKV7sKR6VfKooDzc3xJRuBTBu8mkV3/exec'; 
     
     // Inisialisasi Canvas Fabric.js
     const canvas = new fabric.Canvas('twibbonCanvas', { preserveObjectStacking: true });
     let userImageObj = null;
     let twibbonImageObj = null;
+    let currentProgram = 'Bhinnekastra';
 
-   async function loadTwibbonData() {
+    async function loadTwibbonData() {
         try {
             const response = await fetch(gasBaseUrl, {
                 method: 'POST',
-                // 1. TAMBAHKAN HEADER INI
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ action: 'getTwibbon' })
+                body: JSON.stringify({ action: 'getTwibbon', program: currentProgram })
             });
             const result = await response.json();
             
-            if(result.success) {
+            if (result.success) {
                 document.getElementById('captionBox').innerText = result.caption || 'Caption belum diatur.';
                 
-                if(result.frameUrl) { 
+                if (result.frameUrl) { 
                     let finalUrl = result.frameUrl;
                     const match = finalUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || finalUrl.match(/id=([a-zA-Z0-9_-]+)/);
                     
                     if (match && match[1]) {
-                        // 2. GUNAKAN URL PROXY INI UNTUK MENGHINDARI CORS FABRIC.JS
-                        // URL ini memaksa Google Drive untuk memberikan akses view secara langsung
                         finalUrl = `https://lh3.googleusercontent.com/d/${match[1]}=w1000`; 
                     }
                     
@@ -151,6 +147,9 @@
                 } else {
                     loadTwibbonFrame('https://placehold.co/400x400/png?text=Frame+Belum+Diset');
                 }
+            } else {
+                document.getElementById('captionBox').innerText = 'Caption belum diatur.';
+                loadTwibbonFrame('https://placehold.co/400x400/png?text=Frame+Belum+Diset');
             }
         } catch (e) {
             console.error("Gagal memuat config twibbon:", e);
@@ -160,7 +159,7 @@
 
     function loadTwibbonFrame(url) {
         fabric.Image.fromURL(url, function(img) {
-            if(twibbonImageObj) canvas.remove(twibbonImageObj);
+            if (twibbonImageObj) canvas.remove(twibbonImageObj);
             
             const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
             img.set({
@@ -203,7 +202,7 @@
                 canvas.add(userImageObj);
                 userImageObj.sendToBack(); 
                 
-                if(twibbonImageObj) twibbonImageObj.bringToFront(); 
+                if (twibbonImageObj) twibbonImageObj.bringToFront(); 
                 canvas.setActiveObject(userImageObj);
                 canvas.renderAll();
             });
@@ -214,18 +213,18 @@
     // Kontrol Manual
     function zoomImage(factor) {
         if (!userImageObj) return;
-        userImageObj.scaleX += factor;
-        userImageObj.scaleY += factor;
+        userImageObj.scaleX = Math.max(0.1, userImageObj.scaleX + factor);
+        userImageObj.scaleY = Math.max(0.1, userImageObj.scaleY + factor);
         canvas.renderAll();
     }
     
     function moveImage(dir) {
         if (!userImageObj) return;
         const step = 10;
-        if(dir === 'up') userImageObj.top -= step;
-        if(dir === 'down') userImageObj.top += step;
-        if(dir === 'left') userImageObj.left -= step;
-        if(dir === 'right') userImageObj.left += step;
+        if (dir === 'up') userImageObj.top -= step;
+        if (dir === 'down') userImageObj.top += step;
+        if (dir === 'left') userImageObj.left -= step;
+        if (dir === 'right') userImageObj.left += step;
         canvas.renderAll();
     }
 
@@ -239,7 +238,7 @@
         
         const dataURL = canvas.toDataURL({ format: 'png', quality: 1, multiplier: 2 }); // Dikali 2 agar HD
         const link = document.createElement('a');
-        link.download = 'Twibbon_DPPI_2026.png';
+        link.download = `Twibbon_${currentProgram}_DPPI_2026.png`;
         link.href = dataURL;
         document.body.appendChild(link);
         link.click();
@@ -255,7 +254,7 @@
         });
     }
 
-    // Cek Login & Status Lolos
+    // Cek Login, Status Lolos, & Program Peserta
     document.addEventListener('DOMContentLoaded', () => {
         const userDataString = sessionStorage.getItem('userData');
         if (!userDataString) { window.location.href = '/index.html'; return; }
@@ -268,12 +267,28 @@
             window.location.href = '/detail.html';
             return;
         }
+
+        currentProgram = (user.program && String(user.program).trim().toLowerCase() === 'tripati') ? 'Tripati' : 'Bhinnekastra';
+        document.title = `Twibbon Generator - ${currentProgram.toUpperCase()} DPPI`;
+
+        const badge = document.getElementById('programBadge');
+        const heading = document.getElementById('twibbonHeading');
+        if (currentProgram === 'Tripati') {
+            badge.textContent = 'Program Tripati';
+            badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-[#2D1E19] text-[#F4D77D] border border-[#C8963E]';
+            heading.textContent = 'Twibbon Kelulusan Tripati';
+        } else {
+            badge.textContent = 'Program Bhinnekastra';
+            badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-[#FCE7F3] text-[#A3496C] border border-[#FBCFE8]';
+            heading.textContent = 'Twibbon Kelulusan Bhinnekastra';
+        }
+
         loadTwibbonData();
     });
     
     // Pastikan frame twibbon selalu di depan saat foto digeser
     canvas.on('object:modified', function() {
-        if(twibbonImageObj) twibbonImageObj.bringToFront();
+        if (twibbonImageObj) twibbonImageObj.bringToFront();
     });
   </script>
 </body>

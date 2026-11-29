@@ -24,7 +24,7 @@
             }
         };
 
-        // 3. Debugger Trap (Membuat DevTools freeze jika dipaksa buka dengan cara lain)
+        // 3. Debugger Trap
         setInterval(() => {
             try { (function () { return false; }['constructor']('debugger')()); } catch (e) { }
         }, 100);
@@ -32,47 +32,115 @@
   <!-- Library Fabric.js untuk manipulasi Canvas (Twibbon) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
   <style>
-    body { background-color: #F3EFE9; font-family: 'Inter', sans-serif; color: #2D241F; }
-    
-    /* Perbaikan Canvas untuk Responsive di HP */
-    .canvas-container { 
-        margin: 0 auto; 
-        border: 2px dashed #D6CEC3; 
-        border-radius: 12px; 
-        overflow: hidden; 
-        background: #fff; 
-        width: 100% !important; 
-        max-width: 400px;
-        aspect-ratio: 1 / 1;
-    }
-    .canvas-container .canvas-container { width: 100% !important; height: 100% !important; }
-    .canvas-container canvas { width: 100% !important; height: 100% !important; object-fit: contain; }
+    * { box-sizing: border-box; }
+    body { background-color: #F3EFE9; font-family: 'Inter', sans-serif; color: #2D241F; margin: 0; }
 
-    .btn-action { background: #B05C36; color: white; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-block; text-align: center; }
+    /* Pembungkus luar kanvas (TIDAK memakai class .canvas-container agar tidak bentrok dengan Fabric.js) */
+    .twibbon-stage {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    .twibbon-frame-box {
+        position: relative;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        max-width: 100%;
+        border: 2px dashed #D6CEC3;
+        border-radius: 14px;
+        overflow: hidden;
+        background-color: #FAF8F5;
+        background-image:
+            linear-gradient(45deg, #EAE4DB 25%, transparent 25%),
+            linear-gradient(-45deg, #EAE4DB 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, #EAE4DB 75%),
+            linear-gradient(-45deg, transparent 75%, #EAE4DB 75%);
+        background-size: 20px 20px;
+        background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    /* Pastikan pembungkus internal Fabric.js tidak melebihi kotak */
+    .twibbon-frame-box .canvas-container {
+        margin: 0 auto !important;
+        max-width: 100% !important;
+        display: block;
+    }
+
+    .frame-loader {
+        position: absolute;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.88);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        z-index: 30;
+        transition: opacity 0.25s ease;
+    }
+    .frame-loader.hidden-loader {
+        opacity: 0;
+        pointer-events: none;
+    }
+    .loader-spin {
+        width: 32px;
+        height: 32px;
+        border: 3px solid #EAE4DB;
+        border-top-color: #B05C36;
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .btn-action { background: #B05C36; color: white; padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; justify-content: center; align-items: center; font-size: 14px; border: none; }
     .btn-action:hover { background: #8C4524; }
-    .btn-secondary { background: #EAE4DB; color: #2D241F; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; border: 1px solid #D6CEC3; }
+    .btn-secondary { background: #EAE4DB; color: #2D241F; padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; border: 1px solid #D6CEC3; display: inline-flex; justify-content: center; align-items: center; font-size: 14px; }
     .btn-secondary:hover { background: #D6CEC3; }
-    #captionBox { white-space: pre-wrap; font-size: 14px; background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #D6CEC3; margin-top: 10px; max-height: 200px; overflow-y: auto;}
+
+    #captionBox {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        font-size: 13.5px;
+        background: #FAF8F5;
+        padding: 14px 48px 14px 14px;
+        border-radius: 12px;
+        border: 1px solid #D6CEC3;
+        margin-top: 10px;
+        max-height: 260px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
   </style>
 </head>
-<body class="p-6 flex justify-center items-center min-h-screen">
+<body class="p-4 sm:p-6 flex justify-center items-center min-h-screen">
   
-  <div class="max-w-4xl w-full mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-10 border border-gray-200">
-    <div class="text-center mb-8">
+  <div class="max-w-4xl w-full mx-auto bg-white rounded-2xl shadow-lg p-5 sm:p-6 md:p-10 border border-gray-200 overflow-hidden">
+    <div class="text-center mb-6 sm:mb-8">
       <span id="programBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-[#FCE7F3] text-[#A3496C]">Program Bhinnekastra</span>
-      <h1 id="twibbonHeading" class="text-3xl font-bold text-[#B05C36] mb-2">Twibbon Kelulusan</h1>
-      <p class="text-gray-600">Selamat! Anda dinyatakan Lolos. Silakan unggah foto Anda ke dalam Twibbon di bawah ini.</p>
+      <h1 id="twibbonHeading" class="text-2xl sm:text-3xl font-bold text-[#B05C36] mb-2">Twibbon Kelulusan</h1>
+      <p class="text-sm text-gray-600">Selamat! Anda dinyatakan Lolos. Silakan unggah foto Anda ke dalam Twibbon di bawah ini.</p>
     </div>
 
-    <div class="grid md:grid-cols-2 gap-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-start">
       <!-- Area Canvas Twibbon -->
-      <div class="flex flex-col items-center">
-        <div class="canvas-container relative" id="twibbonWrapper">
-          <canvas id="twibbonCanvas" width="400" height="400"></canvas>
+      <div class="flex flex-col items-center w-full min-w-0">
+        <div class="twibbon-stage" id="twibbonStage">
+          <div class="twibbon-frame-box" id="twibbonBox">
+            <canvas id="twibbonCanvas"></canvas>
+            <div class="frame-loader" id="frameLoadingOverlay">
+              <div class="loader-spin"></div>
+              <span class="text-xs font-semibold text-[#827369]">Memuat frame Twibbon...</span>
+            </div>
+          </div>
         </div>
         
-        <div class="flex gap-4 mt-6 w-full justify-center">
-            <input type="file" id="uploadImage" accept="image/png, image/jpeg" class="hidden">
+        <div class="flex gap-3 mt-5 w-full max-w-[380px] justify-center">
+            <input type="file" id="uploadImage" accept="image/png, image/jpeg, image/webp" class="hidden">
             <label for="uploadImage" class="btn-secondary flex-1 text-center cursor-pointer">
                 <i class="fas fa-upload mr-2"></i> Pilih Foto
             </label>
@@ -81,49 +149,101 @@
             </button>
         </div>
         
-        <!-- Kontrol Zoom & Geser -->
-        <div class="mt-4 flex gap-2 justify-center">
-             <button onclick="zoomImage(0.05)" class="p-2 bg-gray-200 rounded hover:bg-gray-300" title="Zoom In"><i class="fas fa-search-plus"></i></button>
-             <button onclick="zoomImage(-0.05)" class="p-2 bg-gray-200 rounded hover:bg-gray-300" title="Zoom Out"><i class="fas fa-search-minus"></i></button>
-             <button onclick="moveImage('up')" class="p-2 bg-gray-200 rounded hover:bg-gray-300" title="Geser Atas"><i class="fas fa-arrow-up"></i></button>
-             <button onclick="moveImage('down')" class="p-2 bg-gray-200 rounded hover:bg-gray-300" title="Geser Bawah"><i class="fas fa-arrow-down"></i></button>
-             <button onclick="moveImage('left')" class="p-2 bg-gray-200 rounded hover:bg-gray-300" title="Geser Kiri"><i class="fas fa-arrow-left"></i></button>
-             <button onclick="moveImage('right')" class="p-2 bg-gray-200 rounded hover:bg-gray-300" title="Geser Kanan"><i class="fas fa-arrow-right"></i></button>
+        <!-- Kontrol Zoom, Geser & Reset -->
+        <div class="mt-4 flex flex-wrap gap-2 justify-center">
+             <button type="button" onclick="zoomImage(1.08)" class="w-9 h-9 bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200 flex items-center justify-center transition" title="Perbesar Foto"><i class="fas fa-search-plus text-sm"></i></button>
+             <button type="button" onclick="zoomImage(0.92)" class="w-9 h-9 bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200 flex items-center justify-center transition" title="Perkecil Foto"><i class="fas fa-search-minus text-sm"></i></button>
+             <button type="button" onclick="moveImage('up')" class="w-9 h-9 bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200 flex items-center justify-center transition" title="Geser Atas"><i class="fas fa-arrow-up text-sm"></i></button>
+             <button type="button" onclick="moveImage('down')" class="w-9 h-9 bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200 flex items-center justify-center transition" title="Geser Bawah"><i class="fas fa-arrow-down text-sm"></i></button>
+             <button type="button" onclick="moveImage('left')" class="w-9 h-9 bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200 flex items-center justify-center transition" title="Geser Kiri"><i class="fas fa-arrow-left text-sm"></i></button>
+             <button type="button" onclick="moveImage('right')" class="w-9 h-9 bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200 flex items-center justify-center transition" title="Geser Kanan"><i class="fas fa-arrow-right text-sm"></i></button>
+             <button type="button" onclick="resetPhotoPosition()" class="w-9 h-9 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg hover:bg-amber-100 flex items-center justify-center transition" title="Reset Posisi Foto"><i class="fas fa-undo text-xs"></i></button>
         </div>
-        <p class="text-xs text-gray-500 mt-2 text-center">Anda juga bisa menggeser (drag) foto secara langsung di area kanvas.</p>
+        <p class="text-xs text-gray-500 mt-2 text-center">Anda juga bisa menggeser (drag) dan cubit/tarik sudut foto langsung di area kanvas.</p>
       </div>
 
       <!-- Area Caption -->
-      <div>
-        <h3 class="text-lg font-bold text-gray-800 mb-2">Caption Media Sosial</h3>
-        <p class="text-sm text-gray-600 mb-2">Salin teks di bawah ini dan gunakan saat mengunggah foto Twibbon Anda.</p>
+      <div class="w-full min-w-0">
+        <h3 class="text-lg font-bold text-gray-800 mb-1">Caption Media Sosial</h3>
+        <p class="text-xs sm:text-sm text-gray-600 mb-2">Salin teks di bawah ini dan gunakan saat mengunggah foto Twibbon Anda.</p>
         
-        <div class="relative">
-            <div id="captionBox" class="text-sm text-gray-700 leading-relaxed font-mono">Memuat caption...</div>
-            <button onclick="copyCaption()" class="absolute top-2 right-2 bg-gray-100 hover:bg-gray-200 p-2 rounded text-gray-600 transition" title="Salin Teks">
+        <div class="relative w-full">
+            <div id="captionBox" class="text-gray-700 leading-relaxed font-mono">Memuat caption...</div>
+            <button type="button" onclick="copyCaption()" class="absolute top-3 right-3 bg-white hover:bg-gray-100 border border-gray-200 p-2 rounded-lg text-gray-600 shadow-sm transition" title="Salin Teks">
                 <i class="fas fa-copy"></i>
             </button>
         </div>
-        <div id="copyMsg" class="text-green-600 text-xs mt-2 hidden font-semibold"><i class="fas fa-check-circle"></i> Caption disalin!</div>
+        <div id="copyMsg" class="text-emerald-600 text-xs mt-2 hidden font-semibold"><i class="fas fa-check-circle mr-1"></i> Caption disalin!</div>
         
-        <button onclick="window.location.href='/detail.html'" class="mt-6 w-full bg-red-100 text-red-700 p-3 rounded-lg font-semibold border border-gray-300 hover:bg-red-200">
-            Kembali ke Dashboard Profil
+        <button type="button" onclick="window.location.href='/detail.html'" class="mt-6 w-full bg-red-50 text-red-700 p-3 rounded-xl font-semibold border border-red-200 hover:bg-red-100 transition text-sm">
+            <i class="fas fa-arrow-left mr-2"></i> Kembali ke Dashboard Profil
         </button>
       </div>
     </div>
   </div>
 
   <script>
-    // URL DEPLOYMENT TERBARU (typo 'hhttps://' sudah diperbaiki)
     const gasBaseUrl = 'https://script.google.com/macros/s/AKfycby_XQRAS_HqW4V1VBCyVYzWu9yByJtrzxAgmCkKV7sKR6VfKooDzc3xJRuBTBu8mkV3/exec'; 
-    
-    // Inisialisasi Canvas Fabric.js
-    const canvas = new fabric.Canvas('twibbonCanvas', { preserveObjectStacking: true });
+
+    // Ukuran internal (resolusi kerja) kanvas agar hasil download tajam & proporsional
+    let baseWidth = 800;
+    let baseHeight = 800;
+
+    const canvas = new fabric.Canvas('twibbonCanvas', {
+        preserveObjectStacking: true,
+        backgroundColor: '#FFFFFF'
+    });
+
     let userImageObj = null;
     let twibbonImageObj = null;
     let currentProgram = 'Bhinnekastra';
 
+    function setFrameLoading(show) {
+        const loader = document.getElementById('frameLoadingOverlay');
+        if (!loader) return;
+        loader.classList.toggle('hidden-loader', !show);
+    }
+
+    // Mengatur ukuran tampilan CSS kanvas agar SELALU muat rapi di dalam form pada semua ukuran layar
+    function resizeCanvasDisplay() {
+        const stage = document.getElementById('twibbonStage');
+        if (!stage) return;
+
+        // Lebar tersedia di kolom (dikurangi sedikit ruang untuk border 4px)
+        const availableWidth = Math.max(220, Math.min(stage.clientWidth - 4, 380));
+        const maxDisplayHeight = 460;
+
+        const aspectRatio = baseWidth / baseHeight;
+        let displayWidth = availableWidth;
+        let displayHeight = Math.round(displayWidth / aspectRatio);
+
+        if (displayHeight > maxDisplayHeight) {
+            displayHeight = maxDisplayHeight;
+            displayWidth = Math.round(displayHeight * aspectRatio);
+        }
+
+        canvas.setDimensions({ width: baseWidth, height: baseHeight }, { backstoreOnly: true });
+        canvas.setDimensions({ width: displayWidth + 'px', height: displayHeight + 'px' }, { cssOnly: true });
+        canvas.calcOffset();
+        canvas.renderAll();
+    }
+
+    function fitUserImageToCanvas() {
+        if (!userImageObj) return;
+        const scale = Math.max(baseWidth / userImageObj.width, baseHeight / userImageObj.height);
+        userImageObj.set({
+            originX: 'center',
+            originY: 'center',
+            left: baseWidth / 2,
+            top: baseHeight / 2,
+            scaleX: scale,
+            scaleY: scale
+        });
+        userImageObj.setCoords();
+    }
+
     async function loadTwibbonData() {
+        setFrameLoading(true);
         try {
             const response = await fetch(gasBaseUrl, {
                 method: 'POST',
@@ -138,41 +258,60 @@
                 if (result.frameUrl) { 
                     let finalUrl = result.frameUrl;
                     const match = finalUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || finalUrl.match(/id=([a-zA-Z0-9_-]+)/);
-                    
                     if (match && match[1]) {
-                        finalUrl = `https://lh3.googleusercontent.com/d/${match[1]}=w1000`; 
+                        finalUrl = `https://lh3.googleusercontent.com/d/${match[1]}=w1200`; 
                     }
-                    
                     loadTwibbonFrame(finalUrl);
                 } else {
-                    loadTwibbonFrame('https://placehold.co/400x400/png?text=Frame+Belum+Diset');
+                    loadTwibbonFrame('https://placehold.co/800x800/png?text=Frame+Belum+Diset');
                 }
             } else {
                 document.getElementById('captionBox').innerText = 'Caption belum diatur.';
-                loadTwibbonFrame('https://placehold.co/400x400/png?text=Frame+Belum+Diset');
+                loadTwibbonFrame('https://placehold.co/800x800/png?text=Frame+Belum+Diset');
             }
         } catch (e) {
             console.error("Gagal memuat config twibbon:", e);
             document.getElementById('captionBox').innerText = 'Gagal memuat data dari server.';
+            setFrameLoading(false);
         }
     }
 
     function loadTwibbonFrame(url) {
         fabric.Image.fromURL(url, function(img) {
+            if (!img || !img.width || !img.height) {
+                setFrameLoading(false);
+                return;
+            }
+
             if (twibbonImageObj) canvas.remove(twibbonImageObj);
-            
-            const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+
+            // Sesuaikan rasio internal kanvas mengikuti rasio asli frame Twibbon (1:1, 4:5, 9:16, dll.)
+            baseWidth = 800;
+            baseHeight = Math.round(baseWidth * (img.height / img.width));
+            resizeCanvasDisplay();
+
             img.set({
-                originX: 'center', originY: 'center',
-                left: canvas.width / 2, top: canvas.height / 2,
-                scaleX: scale, scaleY: scale,
-                selectable: false, evented: false, zIndex: 10 
+                originX: 'center',
+                originY: 'center',
+                left: baseWidth / 2,
+                top: baseHeight / 2,
+                scaleX: baseWidth / img.width,
+                scaleY: baseHeight / img.height,
+                selectable: false,
+                evented: false
             });
             
             twibbonImageObj = img;
             canvas.add(twibbonImageObj);
+
+            if (userImageObj) {
+                fitUserImageToCanvas();
+                userImageObj.sendToBack();
+            }
+
             twibbonImageObj.bringToFront(); 
             canvas.renderAll();
+            setFrameLoading(false);
         }, { crossOrigin: 'anonymous' });
     }
 
@@ -185,20 +324,21 @@
         reader.onload = function(f) {
             const data = f.target.result;
             fabric.Image.fromURL(data, function(img) {
+                if (!img || !img.width) return;
                 if (userImageObj) canvas.remove(userImageObj);
                 
-                const scale = Math.max(canvas.width / img.width, canvas.height / img.height) * 0.8;
-                
                 img.set({
-                    originX: 'center', originY: 'center',
-                    left: canvas.width / 2, top: canvas.height / 2,
-                    scaleX: scale, scaleY: scale,
-                    selectable: true, hasControls: true, hasBorders: true,
-                    borderColor: '#B05C36', cornerColor: '#B05C36', transparentCorners: false,
-                    zIndex: 1 
+                    selectable: true,
+                    hasControls: true,
+                    hasBorders: true,
+                    borderColor: '#B05C36',
+                    cornerColor: '#B05C36',
+                    cornerSize: 18,
+                    transparentCorners: false
                 });
 
                 userImageObj = img;
+                fitUserImageToCanvas();
                 canvas.add(userImageObj);
                 userImageObj.sendToBack(); 
                 
@@ -210,33 +350,49 @@
         reader.readAsDataURL(file);
     });
 
-    // Kontrol Manual
-    function zoomImage(factor) {
+    // Kontrol Manual Zoom, Geser, & Reset
+    function zoomImage(multiplier) {
         if (!userImageObj) return;
-        userImageObj.scaleX = Math.max(0.1, userImageObj.scaleX + factor);
-        userImageObj.scaleY = Math.max(0.1, userImageObj.scaleY + factor);
+        const newScaleX = Math.max(0.05, userImageObj.scaleX * multiplier);
+        const newScaleY = Math.max(0.05, userImageObj.scaleY * multiplier);
+        userImageObj.set({ scaleX: newScaleX, scaleY: newScaleY });
+        userImageObj.setCoords();
+        if (twibbonImageObj) twibbonImageObj.bringToFront();
         canvas.renderAll();
     }
     
     function moveImage(dir) {
         if (!userImageObj) return;
-        const step = 10;
+        const step = 20;
         if (dir === 'up') userImageObj.top -= step;
         if (dir === 'down') userImageObj.top += step;
         if (dir === 'left') userImageObj.left -= step;
         if (dir === 'right') userImageObj.left += step;
+        userImageObj.setCoords();
+        if (twibbonImageObj) twibbonImageObj.bringToFront();
         canvas.renderAll();
     }
 
-    // Unduh Hasil
+    function resetPhotoPosition() {
+        if (!userImageObj) return;
+        userImageObj.set({ angle: 0 });
+        fitUserImageToCanvas();
+        if (twibbonImageObj) twibbonImageObj.bringToFront();
+        canvas.setActiveObject(userImageObj);
+        canvas.renderAll();
+    }
+
+    // Unduh Hasil HD
     document.getElementById('downloadBtn').addEventListener('click', function() {
         if (!userImageObj) {
-            alert('Silakan pilih foto Anda terlebih dahulu.'); return;
+            alert('Silakan pilih foto Anda terlebih dahulu.');
+            return;
         }
         canvas.discardActiveObject(); 
+        if (twibbonImageObj) twibbonImageObj.bringToFront();
         canvas.renderAll();
         
-        const dataURL = canvas.toDataURL({ format: 'png', quality: 1, multiplier: 2 }); // Dikali 2 agar HD
+        const dataURL = canvas.toDataURL({ format: 'png', quality: 1, multiplier: 1.5 });
         const link = document.createElement('a');
         link.download = `Twibbon_${currentProgram}_DPPI_2026.png`;
         link.href = dataURL;
@@ -253,6 +409,11 @@
             setTimeout(() => msg.classList.add('hidden'), 2000);
         });
     }
+
+    // Responsif saat orientasi HP atau ukuran jendela berubah
+    window.addEventListener('resize', () => {
+        resizeCanvasDisplay();
+    });
 
     // Cek Login, Status Lolos, & Program Peserta
     document.addEventListener('DOMContentLoaded', () => {
@@ -283,11 +444,15 @@
             heading.textContent = 'Twibbon Kelulusan Bhinnekastra';
         }
 
+        resizeCanvasDisplay();
         loadTwibbonData();
     });
     
-    // Pastikan frame twibbon selalu di depan saat foto digeser
+    // Pastikan frame twibbon selalu berada di lapisan paling depan saat foto digeser/diubah
     canvas.on('object:modified', function() {
+        if (twibbonImageObj) twibbonImageObj.bringToFront();
+    });
+    canvas.on('object:moving', function() {
         if (twibbonImageObj) twibbonImageObj.bringToFront();
     });
   </script>

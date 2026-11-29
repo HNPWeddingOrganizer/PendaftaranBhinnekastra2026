@@ -108,7 +108,7 @@
       object-fit: contain;
       background-color: var(--bg-card);
       border: 2px solid var(--border-color);
-      box-shadow: 0 10px 30px rgba(45, 36, 31, 0.08);
+      box-shadow: 0 10px 30px rgba(176, 92, 54, 0.16);
       position: relative; z-index: 2; margin: 0 auto;
       width: 200px; height: 200px; padding: 0.5px;
     }
@@ -121,14 +121,50 @@
     }
 
     /* --- ONBOARDING SCREEN --- */
-    .onboarding-screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; flex-direction: column; z-index: 50; transition: opacity 0.4s ease, transform 0.4s ease; }
+    .onboarding-screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; flex-direction: column; z-index: 50; overflow: hidden; transition: opacity 0.4s ease, transform 0.4s ease; }
     .hero-section { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; }
-    .rings { position: absolute; border-radius: 50%; border: 1px solid rgba(176, 92, 54, 0.3); top: 50%; left: 50%; transform: translate(-50%, -50%); }
-    .circle-1 { width: 280px; height: 280px; }
-    .circle-2 { width: 410px; height: 410px; border-color: rgba(176, 92, 54, 0.2); }
-    .circle-3 { width: 550px; height: 550px; border-style: dashed; border-color: rgba(176, 92, 54, 0.15); }
 
-    .bottom-panel { background: var(--bg-card); border-top-left-radius: 32px; border-top-right-radius: 32px; padding: 36px 0 40px 0; text-align: center; box-shadow: 0 -10px 40px rgba(45, 36, 31, 0.05); }
+    /* ANIMASI LINGKARAN GETARAN SUARA (SEPERTI COMING SOON) */
+    .rings {
+      position: absolute;
+      border-radius: 50%;
+      border: 1.5px solid rgba(176, 92, 54, 0.35);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .circle-1 {
+      width: 240px;
+      height: 240px;
+      animation: ringPing 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    .circle-2 {
+      width: 310px;
+      height: 310px;
+      border-color: rgba(176, 92, 54, 0.22);
+      animation: ringPing 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+      animation-delay: 0.5s;
+    }
+    .circle-3 {
+      width: 420px;
+      height: 420px;
+      border-width: 1px;
+      border-style: dashed;
+      border-color: rgba(176, 92, 54, 0.28);
+      animation: spinSlow 15s linear infinite;
+    }
+
+    @keyframes ringPing {
+      0% { transform: translate(-50%, -50%) scale(0.92); opacity: 0.9; }
+      75%, 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+    }
+    @keyframes spinSlow {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .bottom-panel { position: relative; z-index: 10; background: var(--bg-card); border-top-left-radius: 32px; border-top-right-radius: 32px; padding: 36px 0 40px 0; text-align: center; box-shadow: 0 -10px 40px rgba(45, 36, 31, 0.05); }
     .carousel-container { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-bottom: 18px; padding-bottom: 10px; }
     .carousel-container::-webkit-scrollbar { display: none; }
     .carousel-slide { flex: 0 0 100%; scroll-snap-align: center; padding: 0 30px; box-sizing: border-box; }

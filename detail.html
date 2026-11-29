@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard Profil - BHINNEKASTRA DPPI</title>
+  <title>Dashboard Profil - DPPI 2026</title>
   
   <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/a/a0/Logo_dppi_512.png">
   
@@ -477,7 +477,7 @@
     }
 
     /* ============================================================
-       CINEMATIC PORTAL TRANSITION OVERLAY (BHINNEKASTRA -> TRIPATI)
+       CINEMATIC PORTAL TRANSITION OVERLAY (PORTAL -> TRIPATI)
        ============================================================ */
     #tripatiPortalOverlay {
       position: fixed;
@@ -869,7 +869,7 @@
     </div>
 
     <div class="tripati-status-row">
-      <span id="tripatiStatusText">Memverifikasi identitas Bhinnekastra...</span>
+      <span id="tripatiStatusText">Memverifikasi identitas peserta...</span>
       <span id="tripatiPercentText">0%</span>
     </div>
 
@@ -957,7 +957,7 @@
   <!-- LOGO DPPI DI ATAS TENGAH -->
   <div class="top-brand">
       <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/Logo_DPPI.png" alt="Logo DPPI" class="top-logo">
-      <h2 class="font-bold text-[#A3496C] text-lg tracking-tight">Portal Bhinnekastra</h2>
+      <h2 id="portalTitleHeading" class="font-bold text-[#A3496C] text-lg tracking-tight">Portal Bhinnekastra</h2>
   </div>
 
   <!-- PILIHAN DASHBOARD (TAB SWITCHER) -->
@@ -1180,7 +1180,7 @@
 </div>
 
 <script>
-  // URL Deployment Google Apps Script Bhinnekastra (Langsung membaca Sheet1 & Sheet Evaluasi)
+  // URL Deployment Google Apps Script Bhinnekastra & Tripati (Langsung membaca Sheet1 & Sheet Evaluasi)
   const gasUrl = 'https://script.google.com/macros/s/AKfycby_XQRAS_HqW4V1VBCyVYzWu9yByJtrzxAgmCkKV7sKR6VfKooDzc3xJRuBTBu8mkV3/exec';
   // URL Deployment Google Apps Script TRIPATI (Untuk mengambil Nilai Ujian CAT PIP & TIU)
   const tripatiApiUrl = 'https://script.google.com/macros/s/AKfycbzMNz3nK-4mjMLYVLtsd_aw2TiKV5g5JHS5SbLIRDqgn-J6EFdZJ8vG20RwOJ-4R-3o/exec';
@@ -1304,12 +1304,24 @@
           imgProfile.src = profileSrc;
           modalFullImage.src = profileSrc;
 
+          const progName = (user.program && String(user.program).trim().toLowerCase() === 'tripati') ? 'Tripati' : 'Bhinnekastra';
+
+          // Sesuaikan judul Portal & title browser sesuai program pendaftar
+          const portalHeading = document.getElementById('portalTitleHeading');
+          if (portalHeading) {
+              portalHeading.textContent = progName === 'Tripati' ? 'Portal Tripati' : 'Portal Bhinnekastra';
+              portalHeading.className = progName === 'Tripati'
+                  ? 'font-bold text-[#2D1E19] text-lg tracking-tight'
+                  : 'font-bold text-[#A3496C] text-lg tracking-tight';
+          }
+          document.title = `Dashboard Profil - ${progName.toUpperCase()} DPPI`;
+
           document.getElementById('userName').textContent = user.nama || '-';
           document.getElementById('userSekolah').textContent = user.asalSekolah || '-';
           document.getElementById('userTelepon').textContent = user.nomorTelepon || '-';
           document.getElementById('userNik').textContent = user.nik || '-';
-          const progName = (user.program && String(user.program).trim().toLowerCase() === 'tripati') ? 'Tripati' : 'Bhinnekastra';
           document.getElementById('userProgram').textContent = progName;
+
           const rowKab = document.getElementById('rowAsalKabupaten');
           if (progName === 'Tripati') {
               rowKab.style.display = 'flex';
@@ -1831,6 +1843,7 @@
       const user = JSON.parse(userDataString);
       const nik = user.nik;
       const password = user.password;
+      const progName = (user.program && String(user.program).trim().toLowerCase() === 'tripati') ? 'Tripati' : 'Bhinnekastra';
 
       if (!password || password === 'Tidak tersedia') {
           Swal.fire('Gagal', 'Sandi tidak ditemukan, silakan login manual di Tripati', 'error');
@@ -1865,7 +1878,7 @@
 
       progressFill.style.width = '0%';
       document.getElementById('tripatiPercentText').textContent = '0%';
-      document.getElementById('tripatiStatusText').textContent = 'Memverifikasi identitas Bhinnekastra...';
+      document.getElementById('tripatiStatusText').textContent = `Memverifikasi identitas ${progName}...`;
       step1.className = 'tripati-step-dot active';
       step2.className = 'tripati-step-dot';
       step3.className = 'tripati-step-dot';
